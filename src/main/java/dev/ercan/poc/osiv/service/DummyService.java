@@ -1,10 +1,11 @@
 package dev.ercan.poc.osiv.service;
 
+import dev.ercan.poc.osiv.entity.DummyChildEntity;
 import dev.ercan.poc.osiv.entity.DummyEntity;
+import dev.ercan.poc.osiv.repository.DummyChildEntityRepository;
 import dev.ercan.poc.osiv.repository.DummyEntityRepository;
-import java.security.SecureRandom;
-import java.time.Duration;
-import java.util.Random;
+import jakarta.annotation.PostConstruct;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -13,25 +14,33 @@ import org.springframework.stereotype.Service;
 public class DummyService {
 
   private final DummyEntityRepository dummyEntityRepository;
+  private final DummyChildEntityRepository dummyChildEntityRepository;
 
-  private final Random random = new SecureRandom();
+  @PostConstruct
+  public void initData() {
+    for (long i = 1; i <= 10; i++) {
+      DummyEntity parent = new DummyEntity();
+      parent.setName("Parent " + i);
+      dummyEntityRepository.save(parent);
 
-  public DummyEntity getShortResponse() {
-    return dummyEntityRepository.findById(random.nextLong()).orElse(null);
+
+      for (long j = 1; j <= 5; j++) {
+        DummyChildEntity child = new DummyChildEntity();
+        child.setName("Child " + j + " of Parent " + i);
+        child.setParent(parent);
+        dummyChildEntityRepository.save(child);
+      }
+    }
   }
 
+  public List<DummyEntity> getAllWithChildren() {
+    // Works fine even when OSIV is false
+    return dummyEntityRepository.findAllWithChildren();
+  }
 
-  public DummyEntity getLongResponse() {
-    DummyEntity entity = dummyEntityRepository.findById(random.nextLong()).orElse(null);
-
-    try {
-      // simulate long processing as IO
-      Thread.sleep(Duration.ofSeconds(5));
-    } catch (InterruptedException e) {
-      throw new RuntimeException(e);
-    }
-
-    return entity;
+  public List<DummyEntity> getAllWithoutChildren() {
+    // Returns parents but children remain uninitialized
+    return dummyEntityRepository.findAll();
   }
 
 }
